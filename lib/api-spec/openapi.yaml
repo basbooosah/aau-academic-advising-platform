@@ -1,0 +1,1555 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: Academic Advising Unit Management Platform API
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: dean-list
+    description: Dean's List Certificate Management
+  - name: workshops
+    description: Workshop and Orientation Management
+  - name: settings
+    description: Application settings
+  - name: operations
+    description: Operations Dashboard — aggregated stats from all modules
+  - name: impact
+    description: Impact & Showcase Dashboard — presentation-ready metrics
+  - name: feedback
+    description: Feedback surveys for workshops and events
+
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+
+  # ─── Dean's List ──────────────────────────────────────────────────────────
+
+  /dean-list/batches:
+    get:
+      operationId: listBatches
+      tags: [dean-list]
+      summary: List all certificate batches
+      responses:
+        "200":
+          description: List of batches
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CertificateBatch"
+
+    post:
+      operationId: createBatch
+      tags: [dean-list]
+      summary: Create a certificate batch (upload Excel + Word template)
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [excelFile, semester, academicYear, batchName]
+              properties:
+                excelFile:
+                  type: string
+                  format: binary
+                templateFile:
+                  type: string
+                  format: binary
+                batchName:
+                  type: string
+                semester:
+                  type: string
+                academicYear:
+                  type: string
+      responses:
+        "201":
+          description: Batch created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CertificateBatch"
+        "400":
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /dean-list/batches/{batchId}:
+    get:
+      operationId: getBatch
+      tags: [dean-list]
+      summary: Get batch with certificates
+      parameters:
+        - name: batchId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Batch details with certificates
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CertificateBatchDetail"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+    delete:
+      operationId: deleteBatch
+      tags: [dean-list]
+      summary: Delete a batch
+      parameters:
+        - name: batchId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /dean-list/batches/{batchId}/send:
+    post:
+      operationId: sendBatchEmails
+      tags: [dean-list]
+      summary: Send certificates by email to all students in batch
+      parameters:
+        - name: batchId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SendBatchRequest"
+      responses:
+        "200":
+          description: Sending result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SendBatchResult"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /dean-list/certificates:
+    get:
+      operationId: listCertificates
+      tags: [dean-list]
+      summary: List all certificates with optional batch filter
+      parameters:
+        - name: batchId
+          in: query
+          schema:
+            type: integer
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [pending, sent, failed]
+      responses:
+        "200":
+          description: List of certificates
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Certificate"
+
+  /dean-list/email-logs:
+    get:
+      operationId: listEmailLogs
+      tags: [dean-list]
+      summary: List email logs
+      parameters:
+        - name: batchId
+          in: query
+          schema:
+            type: integer
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 50
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            default: 0
+      responses:
+        "200":
+          description: Email logs
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [logs, total]
+                properties:
+                  logs:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/EmailLog"
+                  total:
+                    type: integer
+
+  /dean-list/stats:
+    get:
+      operationId: getDeanListStats
+      tags: [dean-list]
+      summary: Get dean's list statistics
+      responses:
+        "200":
+          description: Statistics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeanListStats"
+
+  # ─── Workshops ────────────────────────────────────────────────────────────
+
+  /workshops:
+    get:
+      operationId: listWorkshops
+      tags: [workshops]
+      summary: List all workshops/events
+      parameters:
+        - name: semester
+          in: query
+          schema:
+            type: string
+        - name: academicYear
+          in: query
+          schema:
+            type: string
+        - name: type
+          in: query
+          schema:
+            type: string
+            enum: [workshop, orientation, event, seminar]
+      responses:
+        "200":
+          description: List of workshops
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Workshop"
+
+    post:
+      operationId: createWorkshop
+      tags: [workshops]
+      summary: Create a workshop/event
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateWorkshopRequest"
+      responses:
+        "201":
+          description: Workshop created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Workshop"
+        "400":
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /workshops/{workshopId}:
+    get:
+      operationId: getWorkshop
+      tags: [workshops]
+      summary: Get workshop details
+      parameters:
+        - name: workshopId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Workshop details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WorkshopDetail"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+    put:
+      operationId: updateWorkshop
+      tags: [workshops]
+      summary: Update a workshop
+      parameters:
+        - name: workshopId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateWorkshopRequest"
+      responses:
+        "200":
+          description: Updated workshop
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Workshop"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+    delete:
+      operationId: deleteWorkshop
+      tags: [workshops]
+      summary: Delete a workshop
+      parameters:
+        - name: workshopId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /workshops/{workshopId}/materials:
+    get:
+      operationId: getWorkshopMaterials
+      tags: [workshops]
+      summary: Get generated materials for a workshop
+      parameters:
+        - name: workshopId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Workshop materials
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WorkshopMaterials"
+
+    post:
+      operationId: generateWorkshopMaterials
+      tags: [workshops]
+      summary: Generate/regenerate all materials for a workshop
+      parameters:
+        - name: workshopId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Generated materials
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WorkshopMaterials"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /workshops/stats:
+    get:
+      operationId: getWorkshopStats
+      tags: [workshops]
+      summary: Get workshop statistics
+      responses:
+        "200":
+          description: Workshop statistics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WorkshopStats"
+
+  # ─── Operations Dashboard ─────────────────────────────────────────────────
+
+  /operations/stats:
+    get:
+      operationId: getOperationsStats
+      tags: [operations]
+      summary: Aggregated operational stats from all modules with filters
+      parameters:
+        - name: academicYear
+          in: query
+          schema:
+            type: string
+        - name: semester
+          in: query
+          schema:
+            type: string
+        - name: campus
+          in: query
+          schema:
+            type: string
+        - name: eventType
+          in: query
+          schema:
+            type: string
+            enum: [workshop, orientation, event, seminar]
+        - name: audience
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Operational statistics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OperationsStats"
+
+  /operations/trends:
+    get:
+      operationId: getOperationsTrends
+      tags: [operations]
+      summary: Monthly trend data for charts
+      parameters:
+        - name: academicYear
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Trend data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OperationsTrends"
+
+  /operations/export:
+    get:
+      operationId: exportOperationsReport
+      tags: [operations]
+      summary: Export operations report as Excel
+      parameters:
+        - name: academicYear
+          in: query
+          schema:
+            type: string
+        - name: semester
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Excel file
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema:
+                type: string
+                format: binary
+
+  # ─── Impact Dashboard ──────────────────────────────────────────────────────
+
+  /impact/summary:
+    get:
+      operationId: getImpactSummary
+      tags: [impact]
+      summary: High-level impact metrics for presentations
+      parameters:
+        - name: academicYear
+          in: query
+          schema:
+            type: string
+        - name: semester
+          in: query
+          schema:
+            type: string
+        - name: campus
+          in: query
+          schema:
+            type: string
+        - name: audience
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Impact summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ImpactSummary"
+
+  /impact/timeline:
+    get:
+      operationId: getImpactTimeline
+      tags: [impact]
+      summary: Per-semester activity timeline
+      parameters:
+        - name: academicYear
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Timeline data
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ImpactTimelineEntry"
+
+  /impact/export:
+    get:
+      operationId: exportImpactReport
+      tags: [impact]
+      summary: Export impact report as Excel
+      parameters:
+        - name: academicYear
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Excel file
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema:
+                type: string
+                format: binary
+
+  # ─── Feedback Module ───────────────────────────────────────────────────────
+
+  /surveys:
+    get:
+      operationId: listSurveys
+      tags: [feedback]
+      summary: List all feedback surveys
+      parameters:
+        - name: workshopId
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of surveys
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Survey"
+
+  /workshops/{workshopId}/surveys:
+    post:
+      operationId: createSurvey
+      tags: [feedback]
+      summary: Create a feedback survey for a workshop
+      parameters:
+        - name: workshopId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateSurveyRequest"
+      responses:
+        "201":
+          description: Survey created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Survey"
+
+  /surveys/{surveyId}:
+    get:
+      operationId: getSurvey
+      tags: [feedback]
+      summary: Get a survey with its questions
+      parameters:
+        - name: surveyId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Survey details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Survey"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+    put:
+      operationId: updateSurvey
+      tags: [feedback]
+      summary: Update a survey (title, description, questions, active status)
+      parameters:
+        - name: surveyId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateSurveyRequest"
+      responses:
+        "200":
+          description: Updated survey
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Survey"
+
+    delete:
+      operationId: deleteSurvey
+      tags: [feedback]
+      summary: Delete a survey
+      parameters:
+        - name: surveyId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /surveys/{surveyId}/qr:
+    get:
+      operationId: getSurveyQr
+      tags: [feedback]
+      summary: Get QR code data URL and shareable link for a survey
+      parameters:
+        - name: surveyId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: QR code and link
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SurveyQr"
+
+  /surveys/{surveyId}/analytics:
+    get:
+      operationId: getSurveyAnalytics
+      tags: [feedback]
+      summary: Get response analytics for a survey
+      parameters:
+        - name: surveyId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Survey analytics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SurveyAnalytics"
+
+  /public/surveys/{token}:
+    get:
+      operationId: getPublicSurvey
+      tags: [feedback]
+      summary: Get a public survey by its token (for participants)
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Public survey view
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicSurvey"
+        "404":
+          description: Not found or inactive
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /public/surveys/{token}/responses:
+    post:
+      operationId: submitSurveyResponse
+      tags: [feedback]
+      summary: Submit a response to a public survey
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SubmitResponseRequest"
+      responses:
+        "201":
+          description: Response recorded
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, message]
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+        "404":
+          description: Survey not found or closed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  # ─── Settings ─────────────────────────────────────────────────────────────
+
+  /settings/email:
+    get:
+      operationId: getEmailSettings
+      tags: [settings]
+      summary: Get email SMTP settings (passwords masked)
+      responses:
+        "200":
+          description: Email settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EmailSettings"
+
+    put:
+      operationId: updateEmailSettings
+      tags: [settings]
+      summary: Update email SMTP settings
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateEmailSettingsRequest"
+      responses:
+        "200":
+          description: Updated settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EmailSettings"
+
+  /settings/email/test:
+    post:
+      operationId: testEmailSettings
+      tags: [settings]
+      summary: Send a test email to verify SMTP settings
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [to]
+              properties:
+                to:
+                  type: string
+      responses:
+        "200":
+          description: Test result
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, message]
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+
+    # ─── Dean's List Schemas ─────────────────────────────────────────────
+
+    CertificateBatch:
+      type: object
+      required: [id, batchName, semester, academicYear, status, createdAt, studentCount, sentCount, failedCount]
+      properties:
+        id:
+          type: integer
+        batchName:
+          type: string
+        semester:
+          type: string
+        academicYear:
+          type: string
+        status:
+          type: string
+          enum: [processing, ready, sending, completed, failed]
+        createdAt:
+          type: string
+          format: date-time
+        studentCount:
+          type: integer
+        sentCount:
+          type: integer
+        failedCount:
+          type: integer
+        hasTemplate:
+          type: boolean
+
+    CertificateBatchDetail:
+      allOf:
+        - $ref: "#/components/schemas/CertificateBatch"
+        - type: object
+          required: [certificates]
+          properties:
+            certificates:
+              type: array
+              items:
+                $ref: "#/components/schemas/Certificate"
+
+    Certificate:
+      type: object
+      required: [id, batchId, studentId, studentName, email, college, gpa, creditHours, status]
+      properties:
+        id:
+          type: integer
+        batchId:
+          type: integer
+        studentId:
+          type: string
+        studentName:
+          type: string
+        email:
+          type: string
+        college:
+          type: string
+        gpa:
+          type: number
+        creditHours:
+          type: integer
+        semester:
+          type: string
+        academicYear:
+          type: string
+        status:
+          type: string
+          enum: [pending, sent, failed]
+        sentAt:
+          type: string
+          format: date-time
+          nullable: true
+        errorMessage:
+          type: string
+          nullable: true
+
+    SendBatchRequest:
+      type: object
+      required: [emailSubject, emailBody]
+      properties:
+        emailSubject:
+          type: string
+        emailBody:
+          type: string
+        replyTo:
+          type: string
+
+    SendBatchResult:
+      type: object
+      required: [sent, failed, total]
+      properties:
+        sent:
+          type: integer
+        failed:
+          type: integer
+        total:
+          type: integer
+        errors:
+          type: array
+          items:
+            type: string
+
+    EmailLog:
+      type: object
+      required: [id, recipientEmail, recipientName, subject, status, sentAt]
+      properties:
+        id:
+          type: integer
+        batchId:
+          type: integer
+          nullable: true
+        recipientEmail:
+          type: string
+        recipientName:
+          type: string
+        subject:
+          type: string
+        status:
+          type: string
+          enum: [sent, failed]
+        errorMessage:
+          type: string
+          nullable: true
+        sentAt:
+          type: string
+          format: date-time
+
+    DeanListStats:
+      type: object
+      required: [totalBatches, totalCertificates, totalSent, totalFailed, recentBatches]
+      properties:
+        totalBatches:
+          type: integer
+        totalCertificates:
+          type: integer
+        totalSent:
+          type: integer
+        totalFailed:
+          type: integer
+        recentBatches:
+          type: array
+          items:
+            $ref: "#/components/schemas/CertificateBatch"
+
+    # ─── Workshop Schemas ────────────────────────────────────────────────
+
+    Workshop:
+      type: object
+      required: [id, title, type, semester, academicYear, status, createdAt]
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        type:
+          type: string
+          enum: [workshop, orientation, event, seminar]
+        description:
+          type: string
+          nullable: true
+        audience:
+          type: string
+          nullable: true
+        presenters:
+          type: array
+          items:
+            type: string
+        date:
+          type: string
+          format: date
+          nullable: true
+        time:
+          type: string
+          nullable: true
+        location:
+          type: string
+          nullable: true
+        teamsLink:
+          type: string
+          nullable: true
+        registrationLink:
+          type: string
+          nullable: true
+        semester:
+          type: string
+        academicYear:
+          type: string
+        status:
+          type: string
+          enum: [draft, published, completed, cancelled]
+        createdAt:
+          type: string
+          format: date-time
+        hasMaterials:
+          type: boolean
+
+    WorkshopDetail:
+      allOf:
+        - $ref: "#/components/schemas/Workshop"
+        - type: object
+          properties:
+            materials:
+              $ref: "#/components/schemas/WorkshopMaterials"
+
+    CreateWorkshopRequest:
+      type: object
+      required: [title, type, semester, academicYear]
+      properties:
+        title:
+          type: string
+        type:
+          type: string
+          enum: [workshop, orientation, event, seminar]
+        description:
+          type: string
+        audience:
+          type: string
+        presenters:
+          type: array
+          items:
+            type: string
+        date:
+          type: string
+          format: date
+        time:
+          type: string
+        location:
+          type: string
+        teamsLink:
+          type: string
+        registrationLink:
+          type: string
+        semester:
+          type: string
+        academicYear:
+          type: string
+
+    UpdateWorkshopRequest:
+      type: object
+      properties:
+        title:
+          type: string
+        type:
+          type: string
+          enum: [workshop, orientation, event, seminar]
+        description:
+          type: string
+        audience:
+          type: string
+        presenters:
+          type: array
+          items:
+            type: string
+        date:
+          type: string
+          format: date
+        time:
+          type: string
+        location:
+          type: string
+        teamsLink:
+          type: string
+        registrationLink:
+          type: string
+        semester:
+          type: string
+        academicYear:
+          type: string
+        status:
+          type: string
+          enum: [draft, published, completed, cancelled]
+
+    WorkshopMaterials:
+      type: object
+      required: [workshopId]
+      properties:
+        workshopId:
+          type: integer
+        emailInvitation:
+          type: string
+          nullable: true
+        reminderEmail:
+          type: string
+          nullable: true
+        whatsappText:
+          type: string
+          nullable: true
+        socialMediaCaption:
+          type: string
+          nullable: true
+        flyerText:
+          type: string
+          nullable: true
+        generatedAt:
+          type: string
+          format: date-time
+          nullable: true
+
+    WorkshopStats:
+      type: object
+      required: [totalWorkshops, byType, bySemester, upcomingCount, completedCount]
+      properties:
+        totalWorkshops:
+          type: integer
+        byType:
+          type: object
+          additionalProperties:
+            type: integer
+        bySemester:
+          type: array
+          items:
+            type: object
+            required: [semester, academicYear, count]
+            properties:
+              semester:
+                type: string
+              academicYear:
+                type: string
+              count:
+                type: integer
+        upcomingCount:
+          type: integer
+        completedCount:
+          type: integer
+
+    # ─── Operations Schemas ──────────────────────────────────────────────
+
+    OperationsStats:
+      type: object
+      required: [workshops, deanList, emails, feedback]
+      properties:
+        workshops:
+          type: object
+          required: [total, byType, upcoming, completed]
+          properties:
+            total:
+              type: integer
+            byType:
+              type: object
+              additionalProperties:
+                type: integer
+            upcoming:
+              type: integer
+            completed:
+              type: integer
+            bySemester:
+              type: array
+              items:
+                type: object
+                required: [semester, academicYear, count]
+                properties:
+                  semester:
+                    type: string
+                  academicYear:
+                    type: string
+                  count:
+                    type: integer
+        deanList:
+          type: object
+          required: [totalBatches, totalCertificates, totalSent, totalFailed, successRate]
+          properties:
+            totalBatches:
+              type: integer
+            totalCertificates:
+              type: integer
+            totalSent:
+              type: integer
+            totalFailed:
+              type: integer
+            successRate:
+              type: number
+        emails:
+          type: object
+          required: [totalSent, totalFailed]
+          properties:
+            totalSent:
+              type: integer
+            totalFailed:
+              type: integer
+        feedback:
+          type: object
+          required: [totalSurveys, totalResponses, averageSatisfaction]
+          properties:
+            totalSurveys:
+              type: integer
+            totalResponses:
+              type: integer
+            averageSatisfaction:
+              type: number
+              nullable: true
+
+    OperationsTrends:
+      type: object
+      required: [monthly]
+      properties:
+        monthly:
+          type: array
+          items:
+            type: object
+            required: [month, workshops, emailsSent, certificates]
+            properties:
+              month:
+                type: string
+              workshops:
+                type: integer
+              emailsSent:
+                type: integer
+              certificates:
+                type: integer
+
+    # ─── Impact Schemas ───────────────────────────────────────────────────
+
+    ImpactSummary:
+      type: object
+      required: [totalWorkshops, totalOrientations, totalStudentsReached, totalCampaigns, totalCertificates, totalEmailed, successRate, byType, bySemester]
+      properties:
+        totalWorkshops:
+          type: integer
+        totalOrientations:
+          type: integer
+        totalEvents:
+          type: integer
+        totalSeminars:
+          type: integer
+        totalStudentsReached:
+          type: integer
+        totalCampaigns:
+          type: integer
+        totalCertificates:
+          type: integer
+        totalEmailed:
+          type: integer
+        successRate:
+          type: number
+        averageSatisfaction:
+          type: number
+          nullable: true
+        totalSurveyResponses:
+          type: integer
+        byType:
+          type: object
+          additionalProperties:
+            type: integer
+        bySemester:
+          type: array
+          items:
+            $ref: "#/components/schemas/ImpactTimelineEntry"
+
+    ImpactTimelineEntry:
+      type: object
+      required: [semester, academicYear, workshops, orientations, events, seminars, certificates, emailsSent]
+      properties:
+        semester:
+          type: string
+        academicYear:
+          type: string
+        workshops:
+          type: integer
+        orientations:
+          type: integer
+        events:
+          type: integer
+        seminars:
+          type: integer
+        certificates:
+          type: integer
+        emailsSent:
+          type: integer
+        surveyResponses:
+          type: integer
+
+    # ─── Feedback Schemas ─────────────────────────────────────────────────
+
+    SurveyQuestion:
+      type: object
+      required: [id, text, type]
+      properties:
+        id:
+          type: integer
+        text:
+          type: string
+        type:
+          type: string
+          enum: [scale, text, yesno]
+        required:
+          type: boolean
+
+    SurveyAnswer:
+      type: object
+      required: [questionId]
+      properties:
+        questionId:
+          type: integer
+        value:
+          nullable: true
+
+    Survey:
+      type: object
+      required: [id, title, isActive, publicToken, questions, createdAt, responseCount]
+      properties:
+        id:
+          type: integer
+        workshopId:
+          type: integer
+          nullable: true
+        workshopTitle:
+          type: string
+          nullable: true
+        title:
+          type: string
+        description:
+          type: string
+          nullable: true
+        isActive:
+          type: boolean
+        publicToken:
+          type: string
+        questions:
+          type: array
+          items:
+            $ref: "#/components/schemas/SurveyQuestion"
+        createdAt:
+          type: string
+          format: date-time
+        responseCount:
+          type: integer
+
+    PublicSurvey:
+      type: object
+      required: [id, title, questions]
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        description:
+          type: string
+          nullable: true
+        workshopTitle:
+          type: string
+          nullable: true
+        questions:
+          type: array
+          items:
+            $ref: "#/components/schemas/SurveyQuestion"
+
+    CreateSurveyRequest:
+      type: object
+      required: [title, questions]
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+        questions:
+          type: array
+          items:
+            $ref: "#/components/schemas/SurveyQuestion"
+
+    UpdateSurveyRequest:
+      type: object
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+        isActive:
+          type: boolean
+        questions:
+          type: array
+          items:
+            $ref: "#/components/schemas/SurveyQuestion"
+
+    SurveyQr:
+      type: object
+      required: [qrDataUrl, shareableLink, surveyId]
+      properties:
+        surveyId:
+          type: integer
+        qrDataUrl:
+          type: string
+        shareableLink:
+          type: string
+
+    QuestionAnalytics:
+      type: object
+      required: [questionId, text, type, responseCount]
+      properties:
+        questionId:
+          type: integer
+        text:
+          type: string
+        type:
+          type: string
+        responseCount:
+          type: integer
+        averageRating:
+          type: number
+          nullable: true
+        distribution:
+          type: object
+          additionalProperties:
+            type: integer
+          nullable: true
+        textResponses:
+          type: array
+          items:
+            type: string
+          nullable: true
+
+    SurveyAnalytics:
+      type: object
+      required: [surveyId, totalResponses, averageSatisfaction, questions, recentResponses]
+      properties:
+        surveyId:
+          type: integer
+        totalResponses:
+          type: integer
+        averageSatisfaction:
+          type: number
+          nullable: true
+        responseRate:
+          type: number
+          nullable: true
+        questions:
+          type: array
+          items:
+            $ref: "#/components/schemas/QuestionAnalytics"
+        recentResponses:
+          type: array
+          items:
+            type: object
+            required: [id, submittedAt]
+            properties:
+              id:
+                type: integer
+              respondentName:
+                type: string
+                nullable: true
+              submittedAt:
+                type: string
+                format: date-time
+
+    SubmitResponseRequest:
+      type: object
+      required: [answers]
+      properties:
+        respondentName:
+          type: string
+        respondentId:
+          type: string
+        answers:
+          type: array
+          items:
+            $ref: "#/components/schemas/SurveyAnswer"
+
+    # ─── Settings Schemas ────────────────────────────────────────────────
+
+    EmailSettings:
+      type: object
+      required: [configured]
+      properties:
+        configured:
+          type: boolean
+        host:
+          type: string
+          nullable: true
+        port:
+          type: integer
+          nullable: true
+        secure:
+          type: boolean
+          nullable: true
+        username:
+          type: string
+          nullable: true
+        fromName:
+          type: string
+          nullable: true
+        fromEmail:
+          type: string
+          nullable: true
+
+    UpdateEmailSettingsRequest:
+      type: object
+      required: [host, port, secure, username, password, fromName, fromEmail]
+      properties:
+        host:
+          type: string
+        port:
+          type: integer
+        secure:
+          type: boolean
+        username:
+          type: string
+        password:
+          type: string
+        fromName:
+          type: string
+        fromEmail:
+          type: string

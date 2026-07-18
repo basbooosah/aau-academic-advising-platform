@@ -1,0 +1,8 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "1Bp7qIvAlyrIc9udysa3U"
+uri = "file://project.zip"
+type = "unspecified"
+title = "AAU Platform — project.zip"

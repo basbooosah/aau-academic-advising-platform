@@ -1,0 +1,138 @@
+VERSION 2 – ADD TWO NEW MODULES TO THE EXISTING PLATFORM
+
+IMPORTANT:
+
+Do NOT rebuild the application.
+
+Do NOT modify or replace the existing modules.
+
+Keep all existing functionality exactly as it is.
+
+Extend the current application by adding two new modules that integrate into the existing database and dashboard.
+
+The application architecture must remain modular.
+
+=========================================================
+MODULE 3
+OPERATIONS DASHBOARD
+=========================================================
+
+Purpose:
+
+Provide an internal dashboard for the Academic Advising Unit to monitor all operational activities.
+
+This dashboard should automatically collect information from all existing modules.
+
+Display statistics such as:
+
+• Number of workshops by semester
+• Number of orientation sessions
+• Number of Dean's List campaigns
+• Number of certificates generated
+• Number of certificates emailed
+• Number of successful emails
+• Failed email count
+• Upcoming events
+• Completed events
+
+Provide filters for:
+
+• Academic Year
+• Semester
+• Campus
+• Event Type
+• Audience
+
+Display data using:
+
+• KPI cards
+• Bar charts
+• Pie charts
+• Line charts
+• Monthly trends
+
+Allow exporting dashboard reports as PDF or Excel.
+
+=========================================================
+MODULE 4
+IMPACT & SHOWCASE DASHBOARD
+=========================================================
+
+Purpose:
+
+Create a professional dashboard that showcases the work and impact of the Academic Advising Unit.
+
+This module is intended for presentations to university management, quality assurance, accreditation visits, and annual reports.
+
+The dashboard should present the unit's achievements in a visually appealing way.
+
+Include:
+
+• Total workshops delivered
+• Total orientation sessions
+• Total students reached
+• Total advisors trained
+• Total tutors trained
+• Dean's List campaigns completed
+• Certificates generated
+• Certificates emailed
+• Success rate
+• Activities by semester
+• Activities by academic year
+
+Display modern interactive charts and graphs.
+
+Include timeline views showing activities across Fall, Spring, and Summer semesters.
+
+Allow filtering by:
+
+• Semester
+• Academic Year
+• Campus
+• Audience
+• Presenter
+
+Allow exporting:
+
+• PDF reports
+• PowerPoint-ready summaries
+• Excel summaries
+
+=========================================================
+FEEDBACK MODULE
+=========================================================
+
+After each workshop or orientation session, allow administrators to create a feedback survey.
+
+Generate a QR code and shareable link.
+
+Collect participant feedback.
+
+Display:
+
+• Average satisfaction score
+• Response rate
+• Ratings by question
+• Charts and graphs
+• Open comments
+• Frequently mentioned suggestions
+
+Store all feedback in the database and connect it to the corresponding event.
+
+=========================================================
+GENERAL REQUIREMENTS
+=========================================================
+
+Do not change existing code.
+
+Extend the existing database only where necessary.
+
+Reuse the current design system.
+
+Reuse existing authentication.
+
+Reuse existing navigation.
+
+Keep the application mobile-friendly and responsive.
+
+All new modules must integrate seamlessly with the current platform.

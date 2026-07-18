@@ -1,0 +1,100 @@
+=========================================================
+TECHNOLOGY REQUIREMENTS
+=========================================================
+
+Build this as a modern Progressive Web Application (PWA).
+
+The application must work seamlessly on:
+
+• Desktop computers
+• Laptops
+• Tablets
+• Mobile phones (iOS and Android)
+
+Users should be able to access the application from any modern browser without installing anything.
+
+The interface must automatically adapt to different screen sizes.
+
+Use:
+
+- Python (FastAPI preferred)
+- SQLite (designed for future PostgreSQL migration)
+- HTML5
+- CSS3
+- Modern JavaScript
+- Responsive UI framework
+- Clean modular architecture
+
+Deploy directly on Replit.
+
+=========================================================
+MOBILE COMPATIBILITY
+=========================================================
+
+The platform must be designed as a mobile-first responsive application.
+
+Every page, form, dashboard, table, and button must work correctly on mobile devices.
+
+The mobile version should not simply shrink the desktop version.
+
+Instead, redesign layouts responsively for smaller screens.
+
+Requirements:
+
+• Responsive navigation menu
+
+• Touch-friendly buttons
+
+• Mobile dashboards
+
+• Mobile forms
+
+• Responsive tables
+
+• Cards instead of large tables where appropriate
+
+• Fast loading
+
+• Optimized for Safari (iPhone)
+
+• Optimized for Chrome (Android)
+
+• Support portrait and landscape orientations
+
+• Allow users to upload Excel files, Word templates, and other documents directly from a mobile device.
+
+• Allow downloading generated files from mobile devices.
+
+• The application should behave like a native mobile application when opened from a browser.
+
+• Implement Progressive Web App (PWA) support so users can optionally install the application on their phone home screen.
+
+=========================================================
+GENERAL REQUIREMENTS
+=========================================================
+
+The platform should be designed from the beginning as a scalable enterprise application.
+
+Future modules must be able to plug into the existing architecture without changing the current codebase.
+
+Use:
+
+• Modular architecture
+
+• Shared database
+
+• Shared authentication
+
+• Reusable components
+
+• Clean APIs
+
+• Responsive UI
+
+• Mobile-first design
+
+• Production-ready code
+
+• Thorough comments
+
+• Well-organized folder structure
